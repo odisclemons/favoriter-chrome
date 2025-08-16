@@ -1,7 +1,9 @@
 document.addEventListener('DOMContentLoaded', async () => {
   await loadFavorites();
+  await loadDarkMode();
   
   document.getElementById('clearAll').addEventListener('click', clearAllFavorites);
+  document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
 });
 
 async function loadFavorites() {
@@ -41,7 +43,7 @@ async function loadFavorites() {
     if (domainFavorites.length === 1) {
       // Single item - display normally
       return `
-        <div class="favorite-item" data-url="${firstFavorite.url}">
+        <div class="favorite-item" data-url="${firstFavorite.url}" title="${firstFavorite.title}\n${firstFavorite.url}">
           <div class="favorite-favicon">
             <img src="${firstFavorite.favicon || '/favicon.ico'}" alt="" onerror="this.style.display='none'">
           </div>
@@ -58,7 +60,7 @@ async function loadFavorites() {
     const groupId = domain.replace(/\./g, '-');
     return `
       <div class="domain-group">
-        <div class="domain-header" data-domain="${groupId}">
+        <div class="domain-header" data-domain="${groupId}" title="${domain}\n${domainFavorites.length} pages from this website">
           <div class="favorite-favicon">
             <img src="${firstFavorite.favicon || '/favicon.ico'}" alt="" onerror="this.style.display='none'">
           </div>
@@ -70,7 +72,7 @@ async function loadFavorites() {
         </div>
         <div class="submenu" id="submenu-${groupId}">
           ${domainFavorites.map(favorite => `
-            <div class="submenu-item" data-url="${favorite.url}">
+            <div class="submenu-item" data-url="${favorite.url}" title="${favorite.title}\n${favorite.url}">
               <div class="submenu-content">
                 <div class="favorite-title">${favorite.title}</div>
                 <div class="favorite-url">${favorite.url}</div>
@@ -144,4 +146,26 @@ async function clearAllFavorites() {
     await chrome.storage.local.set({ favorites: {} });
     await loadFavorites();
   }
+}
+
+async function loadDarkMode() {
+  const result = await chrome.storage.local.get(['darkMode']);
+  const isDarkMode = result.darkMode || false;
+  
+  if (isDarkMode) {
+    document.body.classList.add('dark-mode');
+    document.getElementById('darkModeToggle').textContent = '☀️';
+  } else {
+    document.body.classList.remove('dark-mode');
+    document.getElementById('darkModeToggle').textContent = '🌙';
+  }
+}
+
+async function toggleDarkMode() {
+  const result = await chrome.storage.local.get(['darkMode']);
+  const isDarkMode = result.darkMode || false;
+  const newDarkMode = !isDarkMode;
+  
+  await chrome.storage.local.set({ darkMode: newDarkMode });
+  await loadDarkMode();
 }
